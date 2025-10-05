@@ -1,0 +1,77 @@
+package com.example.demo.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.ui.ModelMap;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.ModelAndView;
+
+import com.example.demo.entity.Category;
+import com.example.demo.service.CategoryService;
+
+@Controller
+@RequestMapping("admin/categories")
+public class CategoryController {
+	@Autowired
+	CategoryService categoryService;
+
+	@GetMapping("add")
+	public String add(ModelMap model) {
+		return "admin/categories/add";
+	}
+
+	@RequestMapping("")
+	public String list(ModelMap model) {
+		// gọi hàm findAll() trong service
+		List<Category> list = categoryService.findAll();
+
+		// chuyển dữ liệu từ list lên biến categories
+		model.addAttribute("categories", list);
+
+		return "admin/categories/list";
+	}
+	
+	@GetMapping("delete/{categoryId}")
+	public ModelAndView delet(ModelMap model, @PathVariable("categoryId") int categoryId) {
+		categoryService.deleteById(categoryId);
+		model.addAttribute("message", "Category is deleted!!!!");
+		
+		return new ModelAndView("redirect:/admin/categories/searchpaginated", model);
+	}
+	
+	@GetMapping("search")
+	public String search(@RequestParam(required = false) String name, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, Model model) {
+
+		Pageable pageable = PageRequest.of(page, size);
+
+		List<Category> list;
+		if (StringUtils.hasText(name)) {
+			Page<Category> p = categoryService.findByCategoryNameContaining(name, pageable);
+			list = p.getContent();
+			model.addAttribute("totalPages", p.getTotalPages());
+			model.addAttribute("currentPage", p.getNumber());
+		} else {
+			Page<Category> p = categoryService.findAll(pageable);
+			list = p.getContent();
+			model.addAttribute("totalPages", p.getTotalPages());
+			model.addAttribute("currentPage", p.getNumber());
+		}
+
+		model.addAttribute("categories", list);
+		model.addAttribute("keyword", name);
+		return "admin/categories/search";
+	}
+	
+	
+}
